@@ -1,0 +1,46 @@
+# Pipeline output — never commit these.
+output/
+
+# Personal prep notes — for candidate use only, must not be submitted
+MY_PREP_NOTES.md
+
+# Kimi internal working notes — not part of submission
+REFINEMENT_SUMMARY.md
+PROJECT_SUMMARY.md
+QUICKSTART.md
+
+# Kimi internal artefact
+*.zip
+
+# Sample/test data — scorer mounts its own data at runtime
+data/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# macOS
+.DS_Store
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Stream data (Stage 3)
+stream/*.jsonl
+
+# Test artefacts
+.pytest_cache/

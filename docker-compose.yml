@@ -1,0 +1,31 @@
+version: '3.8'
+
+services:
+  pipeline:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: nedbank-pipeline:latest
+    container_name: nedbank-fintech-pipeline
+    volumes:
+      - ./data/input:/data/input:ro
+      - ./data/output:/data/output
+      - ./data/config:/data/config:ro
+    environment:
+      - PYTHONUNBUFFERED=1
+      - SPARK_LOG_LEVEL=WARN
+    mem_limit: 2g
+    cpus: 2
+    restart: "no"
+    
+  # Optional: Add a Spark History Server for monitoring
+  spark-history:
+    image: bitnami/spark:3.5
+    container_name: spark-history-server
+    environment:
+      - SPARK_MODE=history-server
+      - SPARK_HISTORY_FS_LOG_DIRECTORY=/tmp/spark-events
+    ports:
+      - "18080:18080"
+    profiles:
+      - monitoring

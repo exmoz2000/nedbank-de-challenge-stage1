@@ -1,0 +1,156 @@
+# Nedbank DE Challenge - Pipeline Configuration
+# Stage 1: Batch Processing
+
+# Pipeline metadata
+pipeline:
+  name: "nedbank-de-pipeline"
+  version: "1.0.0"
+  stage: 1
+
+# Input paths (mounted at runtime by scoring system)
+input:
+  accounts_path: "/data/input/accounts.csv"
+  transactions_path: "/data/input/transactions.jsonl"
+  customers_path: "/data/input/customers.csv"
+
+# Output paths
+output:
+  bronze_path: "/data/output/bronze"
+  silver_path: "/data/output/silver"
+  gold_path: "/data/output/gold"
+  stream_gold_path: "/data/output/stream_gold"
+  dq_report_path: "/data/output/dq_report.json"
+
+# Spark configuration (tuned for 2GB RAM, 2 vCPU)
+spark:
+  master: "local[2]"
+  app_name: "nedbank-de-pipeline"
+  executor_memory: "1g"
+  driver_memory: "512m"
+  default_parallelism: 2
+  shuffle_partitions: 4
+  sql_extensions: "io.delta.sql.DeltaSparkSessionExtension"
+  sql_catalog: "org.apache.spark.sql.delta.catalog.DeltaCatalog"
+
+# Schema definitions for validation
+schemas:
+  accounts:
+    required_columns:
+      - account_id
+      - customer_ref
+      - account_type
+      - account_status
+      - open_date
+    column_types:
+      account_id: "string"
+      customer_ref: "string"
+      account_type: "string"
+      account_status: "string"
+      open_date: "date"
+      product_tier: "string"
+      mobile_number: "string"
+      digital_channel: "string"
+      credit_limit: "decimal(18,2)"
+      current_balance: "decimal(18,2)"
+      last_activity_date: "date"
+
+  customers:
+    required_columns:
+      - customer_id
+      - first_name
+      - last_name
+      - dob
+      - gender
+      - province
+    column_types:
+      customer_id: "string"
+      id_number: "string"
+      first_name: "string"
+      last_name: "string"
+      dob: "date"
+      gender: "string"
+      province: "string"
+      income_band: "string"
+      segment: "string"
+      risk_score: "integer"
+      kyc_status: "string"
+      product_flags: "string"
+
+  transactions:
+    required_columns:
+      - transaction_id
+      - account_id
+      - transaction_date
+      - transaction_type
+      - amount
+      - currency
+      - channel
+    column_types:
+      transaction_id: "string"
+      account_id: "string"
+      transaction_date: "date"
+      transaction_time: "string"
+      transaction_type: "string"
+      merchant_category: "string"
+      merchant_subcategory: "string"
+      amount: "decimal(18,2)"
+      currency: "string"
+      channel: "string"
+
+# Valid values for categorical fields
+valid_values:
+  account_type: ["SAVINGS", "TRANSACTIONAL", "CREDIT"]
+  account_status: ["ACTIVE", "DORMANT", "CLOSED", "SUSPENDED"]
+  product_tier: ["BASIC", "STANDARD", "PREMIUM"]
+  transaction_type: ["DEBIT", "CREDIT", "FEE", "REVERSAL"]
+  channel: ["POS", "APP", "ATM", "EFT", "USSD", "INTERNAL"]
+  gender: ["M", "F", "NB", "UNKNOWN"]
+  kyc_status: ["VERIFIED", "PENDING", "FAILED"]
+  provinces:
+    - "Eastern Cape"
+    - "Free State"
+    - "Gauteng"
+    - "KwaZulu-Natal"
+    - "Limpopo"
+    - "Mpumalanga"
+    - "North West"
+    - "Northern Cape"
+    - "Western Cape"
+
+# Age band derivation buckets
+age_bands:
+  - { min: 65, label: "65+" }
+  - { min: 56, label: "56-65" }
+  - { min: 46, label: "46-55" }
+  - { min: 36, label: "36-45" }
+  - { min: 26, label: "26-35" }
+  - { min: 18, label: "18-25" }
+
+# Partitioning configuration
+partitioning:
+  bronze:
+    accounts: { partition_by: ["_ingestion_date"], partition_count: 2 }
+    customers: { partition_by: ["_ingestion_date"], partition_count: 2 }
+    transactions: { partition_by: ["_ingestion_date"], partition_count: 4 }
+  silver:
+    accounts: { partition_by: ["account_status"], partition_count: 2 }
+    customers: { partition_by: ["province"], partition_count: 2 }
+    transactions: { partition_by: ["transaction_date_year", "transaction_date_month"], partition_count: 4 }
+  gold:
+    dim_accounts: { partition_by: [], partition_count: 2 }
+    dim_customers: { partition_by: [], partition_count: 2 }
+    fact_transactions: { partition_by: [], partition_count: 4 }
+
+# Deduplication keys (natural keys for each table)
+deduplication:
+  accounts:
+    key_columns: ["account_id"]
+  customers:
+    key_columns: ["customer_id"]
+  transactions:
+    key_columns: ["transaction_id"]
+
+# Logging
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"

@@ -1,0 +1,13 @@
+# Nedbank DE Challenge - Python Dependencies
+# Note: Base image (nedbank-de-challenge/base:1.0) already includes:
+# - Python 3.11
+# - PySpark 3.5.0
+# - delta-spark 3.1.0
+# - pandas 2.1.0
+# - pyarrow 14.0.0
+# - pyyaml 6.0.1
+# - duckdb 0.10.0
+#
+# DO NOT upgrade delta-spark or pyarrow - they have known breaking interactions.
+#
+# Add only additional dependencies below:

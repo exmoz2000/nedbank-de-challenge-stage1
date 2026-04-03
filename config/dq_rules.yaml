@@ -1,0 +1,98 @@
+# Nedbank DE Challenge - Data Quality Rules
+# Stage 2: DQ rules configuration (stub for Stage 1)
+
+# DQ Flag Values (Stage 2)
+dq_flags:
+  - DUPLICATE_DEDUPED    # Same transaction_id, marginally different timestamps
+  - ORPHANED_ACCOUNT     # account_id not in accounts
+  - TYPE_MISMATCH        # amount delivered as string instead of numeric
+  - DATE_FORMAT          # Mixed date formats
+  - CURRENCY_VARIANT     # Currency not "ZAR"
+  - NULL_REQUIRED        # Null value in required field
+
+# Validation Rules by Table (Stage 2 implementation)
+rules:
+  accounts:
+    - name: "valid_account_type"
+      column: "account_type"
+      condition: "account_type IN ('SAVINGS', 'TRANSACTIONAL', 'CREDIT')"
+      severity: "error"
+      dq_flag: "TYPE_MISMATCH"
+
+    - name: "valid_account_status"
+      column: "account_status"
+      condition: "account_status IN ('ACTIVE', 'DORMANT', 'CLOSED', 'SUSPENDED')"
+      severity: "error"
+      dq_flag: "TYPE_MISMATCH"
+
+    - name: "required_account_id"
+      column: "account_id"
+      condition: "account_id IS NOT NULL"
+      severity: "error"
+      dq_flag: "NULL_REQUIRED"
+
+    - name: "required_customer_ref"
+      column: "customer_ref"
+      condition: "customer_ref IS NOT NULL"
+      severity: "error"
+      dq_flag: "NULL_REQUIRED"
+
+  transactions:
+    - name: "valid_transaction_type"
+      column: "transaction_type"
+      condition: "transaction_type IN ('DEBIT', 'CREDIT', 'FEE', 'REVERSAL')"
+      severity: "error"
+      dq_flag: "TYPE_MISMATCH"
+
+    - name: "valid_channel"
+      column: "channel"
+      condition: "channel IN ('POS', 'APP', 'ATM', 'EFT', 'USSD', 'INTERNAL')"
+      severity: "warning"
+      dq_flag: "TYPE_MISMATCH"
+
+    - name: "currency_standardization"
+      column: "currency"
+      condition: "currency = 'ZAR'"
+      severity: "warning"
+      dq_flag: "CURRENCY_VARIANT"
+
+    - name: "positive_amount"
+      column: "amount"
+      condition: "amount > 0"
+      severity: "error"
+      dq_flag: "TYPE_MISMATCH"
+
+  customers:
+    - name: "valid_kyc_status"
+      column: "kyc_status"
+      condition: "kyc_status IN ('VERIFIED', 'PENDING', 'FAILED')"
+      severity: "warning"
+      dq_flag: "TYPE_MISMATCH"
+
+    - name: "valid_gender"
+      column: "gender"
+      condition: "gender IN ('M', 'F', 'NB', 'UNKNOWN')"
+      severity: "warning"
+      dq_flag: "TYPE_MISMATCH"
+
+    - name: "risk_score_range"
+      column: "risk_score"
+      condition: "risk_score >= 1 AND risk_score <= 10"
+      severity: "warning"
+      dq_flag: "TYPE_MISMATCH"
+
+# Referential Integrity Checks
+referential_integrity:
+  - name: "transactions_to_accounts"
+    child_table: "transactions"
+    child_key: "account_id"
+    parent_table: "accounts"
+    parent_key: "account_id"
+    dq_flag: "ORPHANED_ACCOUNT"
+
+  - name: "accounts_to_customers"
+    child_table: "accounts"
+    child_key: "customer_ref"
+    parent_table: "customers"
+    parent_key: "customer_id"
+    dq_flag: "ORPHANED_ACCOUNT"
