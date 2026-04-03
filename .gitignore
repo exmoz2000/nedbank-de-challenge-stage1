@@ -1,18 +1,16 @@
 # Pipeline output — never commit these.
+# The scoring system mounts its own output directory at runtime.
 output/
 
-# Personal prep notes — for candidate use only, must not be submitted
+# Internal working files
+*.md.bak
 MY_PREP_NOTES.md
-
-# Kimi internal working notes — not part of submission
 REFINEMENT_SUMMARY.md
 PROJECT_SUMMARY.md
 QUICKSTART.md
-
-# Kimi internal artefact
 *.zip
 
-# Sample/test data — scorer mounts its own data at runtime
+# Data files — provided via Docker volume mount at runtime
 data/
 
 # Python
